@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project detail — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section" id="page"></main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const id = new URLSearchParams(location.search).get('id') || 'PR-00031';
+  const p = projectById(id) || DEMO.projects[0];
+  const open = p.status === 'FUNDING';
+  const remaining = p.targetAmount - p.raisedAmount;
+
+  document.title = p.name + ' — ImobilParte';
+
+  document.getElementById('page').innerHTML = `
+  <nav class="tiny muted" style="margin-bottom:10px">
+    <a href="marketplace.html">Marketplace</a> › ${p.city} › <span class="mono">${p.id}</span>
+  </nav>
+
+  <div class="row-between" style="margin-bottom:18px">
+    <div>
+      <div class="row" style="gap:8px;margin-bottom:6px">
+        <span class="${STATUS_BADGE[p.status]}">${p.status.replace(/_/g, ' ')}</span>
+        <span class="${RISK_BADGE[p.risk]}">${p.risk} risk</span>
+        <span class="badge">${p.type}</span>
+      </div>
+      <h1 style="margin-bottom:4px">${p.name}</h1>
+      <p class="muted" style="margin:0">${p.city} · ${p.district} · ${p.area} m² · Project <span class="mono">${p.id}</span></p>
+    </div>
+    <button class="btn btn-ghost" data-noop>☆ Add to watchlist</button>
+  </div>
+
+  <div class="split">
+    <!-- ================================================== LEFT -->
+    <div class="stack">
+      <div class="card" style="overflow:hidden">
+        <div class="pcard-img" style="height:300px">Property photography · plans · location map</div>
+      </div>
+
+      <div class="card">
+        <div class="card-bd">
+          <p style="font-size:16px">${p.summary}</p>
+          <div class="grid g4" style="gap:12px">
+            <div><div class="stat-k">Purchase price</div><div class="stat-v">${money(p.purchasePrice, 'EUR', { noCents: true })}</div></div>
+            <div><div class="stat-k">Independent valuation</div><div class="stat-v">${money(p.valuation, 'EUR', { noCents: true })}</div><div class="stat-sub">${p.valuations[0].provider}</div></div>
+            <div><div class="stat-k">Unit price</div><div class="stat-v">${money(p.unitPrice, 'EUR', { noCents: true })}</div><div class="stat-sub">${p.unitsTotal.toLocaleString()} units total</div></div>
+            <div><div class="stat-k">Holding period</div><div class="stat-v">${p.holdingMonths[0]}–${p.holdingMonths[1]}</div><div class="stat-sub">months, expected</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================ TABS -->
+      <div class="card">
+        <div class="tabs" role="tablist" data-tabs>
+          <button role="tab" aria-selected="true"  aria-controls="t-overview">Overview</button>
+          <button role="tab" aria-selected="false" aria-controls="t-risk">Risks</button>
+          <button role="tab" aria-selected="false" aria-controls="t-docs">Documents</button>
+          <button role="tab" aria-selected="false" aria-controls="t-val">Valuation</button>
+          <button role="tab" aria-selected="false" aria-controls="t-time">Timeline</button>
+          <button role="tab" aria-selected="false" aria-controls="t-fees">Fees &amp; exit</button>
+        </div>
+
+        <div class="card-bd tabpanel" id="t-overview" role="tabpanel">
+          <div class="grid g2" style="gap:0 40px">
+            <dl class="kv">
+              <dt>Property type</dt><dd>${p.type}</dd>
+              <dt>Location</dt><dd>${p.district}, ${p.city}</dd>
+              <dt>Area</dt><dd>${p.area} m²</dd>
+              <dt>Seller / developer</dt><dd>${p.developer}</dd>
+              <dt>Cadastral status</dt><dd><span class="badge badge-ok">${p.cadastral}</span></dd>
+              <dt>Debt / mortgage</dt><dd><span class="badge badge-ok">${p.encumbrance}</span></dd>
+            </dl>
+            <dl class="kv">
+              <dt>Minimum investment</dt><dd>${money(p.minInvestment)}</dd>
+              <dt>Investment target</dt><dd>${money(p.targetAmount, 'EUR', { noCents: true })}</dd>
+              <dt>Invested to date</dt><dd>${money(p.raisedAmount, 'EUR', { noCents: true })}</dd>
+              <dt>Remaining</dt><dd>${money(remaining, 'EUR', { noCents: true })}</dd>
+              <dt>Investors</dt><dd>${p.investors}</dd>
+              <dt>Funding closes</dt><dd>${p.closesOn}</dd>
+            </dl>
+          </div>
+          <div class="alert alert-info" style="margin-top:18px">
+            <strong>Expected exit price ${money(p.expectedExitPrice, 'EUR', { noCents: true })} is a projection, not a forecast of profit.</strong>
+            It reflects the valuer's view of the market at the end of the holding period under current conditions.
+            The property may sell for less than the purchase price.
+          </div>
+        </div>
+
+        <div class="card-bd tabpanel" id="t-risk" role="tabpanel" hidden>
+          <h3>Risk profile — overall ${p.risk}</h3>
+          <div style="margin:14px 0">
+            ${p.risks.map(r => `
+              <div class="riskrow">
+                <div>${r.k}</div>
+                <div class="riskmeter" data-level="${r.level}"><i></i><i></i><i></i></div>
+                <div class="tiny" style="width:64px;text-align:right"><strong>${r.label}</strong></div>
+              </div>
+              <div class="tiny muted" style="margin:-2px 0 8px">${r.note}</div>`).join('')}
+          </div>
+          <div class="alert alert-warn">
+            <strong>You can lose money.</strong> Real estate does not automatically rise in value. It can fall,
+            stay flat for years, become illiquid, require unexpected costs, or fail to find a buyer at all.
+            Your capital is locked for the holding period, and no return is guaranteed by anyone.
+          </div>
+        </div>
+
+        <div class="card-bd tabpanel" id="t-docs" role="tabpanel" hidden>
+          <div class="row-between" style="margin-bottom:6px">
+            <h3 style="margin:0">Due-diligence file</h3>
+            <span class="tiny muted">${p.documents.length} documents · versioned</span>
+          </div>
+          <ul class="doclist">
+            ${p.documents.map(d => `
+              <li>
+                <span class="ico">PDF</span>
+                <span class="meta">
+                  <b>${d.name}</b>
+                  <span class="tiny muted">${d.cat} · v${d.v} · ${d.date} · ${d.size}</span>
+                </span>
+                <span class="badge ${d.status === 'VERIFIED' ? 'badge-ok' : 'badge-warn'}">${d.status}</span>
+                <button class="btn btn-ghost btn-sm" data-noop>Open</button>
+              </li>`).join('')}
+          </ul>
+          <p class="tiny muted" style="margin-top:14px">
+            Documents are served through short-lived access-controlled links and every access is logged.
+            Investors in a project can read its full file; the public marketplace shows metadata only.
+          </p>
+        </div>
+
+        <div class="card-bd tabpanel" id="t-val" role="tabpanel" hidden>
+          <h3>Valuation history</h3>
+          <div class="tablewrap">
+            <table class="tbl">
+              <thead><tr><th>Date</th><th>Kind</th><th>Valuer</th><th class="r">Value</th><th class="r">vs purchase</th></tr></thead>
+              <tbody>
+                ${p.valuations.map(v => {
+                  const d = v.value - p.purchasePrice;
+                  return `<tr>
+                    <td class="mono tiny">${v.date}</td>
+                    <td><span class="badge ${v.kind === 'REALIZED' ? 'badge-ok' : 'badge-info'}">${v.kind}</span></td>
+                    <td>${v.provider}</td>
+                    <td class="r">${money(v.value, 'EUR', { noCents: true })}</td>
+                    <td class="r ${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '+' : ''}${money(d, 'EUR', { noCents: true })}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="alert" style="margin-top:16px">
+            The platform separates four different numbers and never blends them:
+            <strong>purchase price</strong> (what was paid),
+            <strong>independent valuation</strong> (a licensed valuer's opinion),
+            <strong>current estimated value</strong> (an estimate, updated periodically), and
+            <strong>realised sale price</strong> (what a buyer actually paid).
+            Only the last one produces money.
+          </div>
+        </div>
+
+        <div class="card-bd tabpanel" id="t-time" role="tabpanel" hidden>
+          <h3>Project timeline</h3>
+          <ul class="tl">
+            ${p.timeline.map(t => `<li data-state="${t.state}"><div>${t.t}</div><div class="when">${t.when}</div></li>`).join('')}
+          </ul>
+          <p class="tiny muted">Every state transition is written to the append-only audit log with actor, timestamp and previous value.</p>
+        </div>
+
+        <div class="card-bd tabpanel" id="t-fees" role="tabpanel" hidden>
+          <h3>Fees on this project</h3>
+          <dl class="kv" style="max-width:520px">
+            <dt>Funding fee</dt><dd>${(p.fundingFeeBps / 100).toFixed(1)}% of amount invested, charged at investment</dd>
+            <dt>Performance fee</dt><dd>${(p.performanceFeeBps / 100).toFixed(0)}% of gross profit, charged at exit only</dd>
+            <dt>Management fee</dt><dd>0.5% / year of valuation</dd>
+            <dt>Secondary-market fee</dt><dd>0.5% per transaction (Phase 2)</dd>
+          </dl>
+          <hr class="hr">
+          <h3>Exit conditions</h3>
+          <p>
+            Exit requires an investor vote weighted by economic interest. The approval threshold for this
+            project is <strong>70%</strong> of units voting in favour, with a 50% quorum. Voting opens when a
+            binding offer is received or at the end of the expected holding period, whichever comes first.
+          </p>
+          <p class="muted tiny" style="margin:0">
+            If no exit is approved and no buyer is found, the holding period extends and your capital
+            remains locked. There is no mechanism that forces a sale at a particular price.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================== RIGHT: calculator FR-08 -->
+    <aside class="stack">
+      <div class="card">
+        <div class="card-hd">
+          <h3>${open ? 'Simulate an investment' : 'Project position'}</h3>
+          <span class="note-fr">FR-08</span>
+        </div>
+        <div class="card-bd">
+          <div class="row-between tiny" style="margin-bottom:6px">
+            <span><strong class="num" style="font-size:15px">${money(p.raisedAmount, 'EUR', { noCents: true })}</strong> of ${money(p.targetAmount, 'EUR', { noCents: true })}</span>
+            <span class="muted">${pct(p.raisedAmount, p.targetAmount)}</span>
+          </div>
+          <div class="prog prog-lg"><i style="width:${(p.raisedAmount * 100) / p.targetAmount}%"></i></div>
+          <div class="row-between tiny muted" style="margin-top:6px">
+            <span>${p.unitsTotal - p.unitsSold} of ${p.unitsTotal} units left</span>
+            <span>${p.investors} investors</span>
+          </div>
+
+          <hr class="hr">
+
+          <label class="field">
+            <span class="lbl">Your investment</span>
+            <div class="inp-money">
+              <span>€</span>
+              <input id="amt" type="number" min="${p.minInvestment / 100}" step="${p.unitPrice / 100}" value="1000" inputmode="numeric">
+            </div>
+            <div class="hint">Minimum ${money(p.minInvestment)} · unit price ${money(p.unitPrice)}</div>
+            <div class="err" id="amt-err" hidden></div>
+          </label>
+
+          <dl class="kv" id="calc"></dl>
+
+          <p class="tiny muted" style="margin:14px 0 0">
+            Estimated final amount assumes the property sells at the projected exit price. It is an
+            <strong>illustration, not a forecast</strong>. A sale below purchase price produces a loss,
+            and the funding fee is not refunded.
+          </p>
+        </div>
+        <div class="card-ft">
+          ${open
+            ? `<a class="btn btn-accent btn-block btn-lg" href="invest.html?id=${p.id}">Continue →</a>`
+            : `<button class="btn btn-block" aria-disabled="true" data-noop>Funding is closed</button>`}
+          <p class="tiny muted center" style="margin:8px 0 0">Simulation only. No payment will be taken.</p>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <h4 style="margin-bottom:8px">Ownership structure</h4>
+        <p class="tiny muted" style="margin:0">
+          The property is registered to <strong>Property SPV #${p.id.slice(-3)}</strong>. Investors hold
+          interests in the SPV, not fractions of the cadastral title. If the platform ceased to operate,
+          the SPV and its ownership register would continue to exist independently.
+        </p>
+      </div>
+    </aside>
+  </div>`;
+
+  initTabs();
+  document.querySelectorAll('[data-noop]').forEach(el =>
+    el.addEventListener('click', e => { e.preventDefault(); alert('Mockup only — not wired to a backend.'); }));
+
+  /* ---------------- calculator: integer minor units only (NFR-14) ---------------- */
+  const amtEl = document.getElementById('amt');
+  const errEl = document.getElementById('amt-err');
+
+  function recalc() {
+    const minor = Math.round((parseFloat(amtEl.value) || 0) * 100);
+    const units = Math.floor(minor / p.unitPrice);
+    const capital = units * p.unitPrice;
+    const fee = applyBps(capital, p.fundingFeeBps);
+    const total = capital + fee;
+
+    // Projected exit, illustrative
+    const grossProfitProject = p.expectedExitPrice - p.purchasePrice;
+    const myGross = Math.round((grossProfitProject * units) / p.unitsTotal);
+    const perfFee = myGross > 0 ? applyBps(myGross, p.performanceFeeBps) : 0;
+    const myNet = myGross - perfFee;
+    const finalAmt = capital + myNet;
+
+    let err = '';
+    if (minor && minor < p.minInvestment) err = 'Below the minimum of ' + money(p.minInvestment) + '.';
+    else if (units > p.unitsTotal - p.unitsSold) err = 'Only ' + (p.unitsTotal - p.unitsSold) + ' units remain in this project.';
+    else if (minor % p.unitPrice !== 0 && units > 0) err = 'Rounded down to ' + units + ' whole units — units cannot be split.';
+    errEl.textContent = err;
+    errEl.hidden = !err;
+
+    document.getElementById('calc').innerHTML = `
+      <dt>Investment units</dt><dd>${units}</dd>
+      <dt>Economic interest</dt><dd>${interestPct(units, p.unitsTotal)}</dd>
+      <dt>Capital invested</dt><dd>${money(capital)}</dd>
+      <dt>Funding fee (${(p.fundingFeeBps / 100).toFixed(1)}%)</dt><dd>${money(fee)}</dd>
+      <div class="kv-total" style="display:contents">
+        <dt>Total payment today</dt><dd>${money(total)}</dd>
+      </div>
+      <dt style="padding-top:12px">Est. gross profit at exit</dt><dd style="padding-top:12px">${money(myGross)}</dd>
+      <dt>Performance fee (${(p.performanceFeeBps / 100).toFixed(0)}%)</dt><dd>−${money(perfFee)}</dd>
+      <div class="kv-total" style="display:contents">
+        <dt>Est. final amount</dt><dd>${money(finalAmt)}</dd>
+      </div>`;
+  }
+  amtEl.addEventListener('input', recalc);
+  recalc();
+});
+</script>
+</body>
+</html>

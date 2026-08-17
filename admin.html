@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin console — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section" id="page"></main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const a = DEMO.admin;
+
+  document.getElementById('page').innerHTML = `
+  <div class="row-between" style="margin-bottom:20px">
+    <div>
+      <h1 style="margin-bottom:4px">Admin console</h1>
+      <p class="muted" style="margin:0">
+        Signed in as <strong>Irina Cazacu</strong> ·
+        <span class="badge badge-brand">COMPLIANCE_OFFICER</span>
+        <span class="tiny">every action below is attributed and logged</span>
+      </p>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost btn-sm" data-noop>Switch role</button>
+      <button class="btn btn-ghost btn-sm" data-noop>Export</button>
+    </div>
+  </div>
+
+  <div class="split-left">
+    <!-- ======================================= SIDE NAV — FR-26, FR-27 -->
+    <aside class="card side">
+      <div class="card-bd" style="padding:12px">
+        <nav>
+          <a href="#" aria-current="page">Overview</a>
+          <h4>Investors</h4>
+          <a href="#">Users</a>
+          <a href="#">KYC queue <span class="badge badge-warn" style="margin-left:auto">${a.kpis.usersKycPending}</span></a>
+          <a href="#">Suspensions</a>
+          <a href="#">Complaints</a>
+          <h4>Properties</h4>
+          <a href="#">Project pipeline</a>
+          <a href="#">Due diligence</a>
+          <a href="#">Valuations</a>
+          <a href="#">Documents</a>
+          <h4>Financial</h4>
+          <a href="#">Investments</a>
+          <a href="#">Payments</a>
+          <a href="#">Payouts <span class="badge badge-warn" style="margin-left:auto">${a.kpis.payoutsPending}</span></a>
+          <a href="#">Fees &amp; revenue</a>
+          <a href="#">Reconciliation</a>
+          <h4>Governance</h4>
+          <a href="#">Voting events</a>
+          <a href="#">Exit events</a>
+          <a href="#">Secondary market</a>
+          <h4>Compliance</h4>
+          <a href="#">AML alerts</a>
+          <a href="#">Regulatory reports</a>
+          <a href="#">Audit log</a>
+        </nav>
+      </div>
+      <div class="card-ft tiny muted">
+        Your role grants read access to financial data and write access to KYC decisions only. Project
+        publication requires PROPERTY_MANAGER; payouts require FINANCE_MANAGER.
+      </div>
+    </aside>
+
+    <div class="stack">
+      <!-- ======================================= KPIs -->
+      <div class="grid g3">
+        <div class="card stat"><div class="stat-k">Registered investors</div><div class="stat-v">${a.kpis.usersTotal.toLocaleString()}</div><div class="stat-sub">+142 this week</div></div>
+        <div class="card stat"><div class="stat-k">KYC awaiting review</div><div class="stat-v" style="color:var(--warn-600)">${a.kpis.usersKycPending}</div><div class="stat-sub">4 flagged · oldest 19 h</div></div>
+        <div class="card stat"><div class="stat-k">Raised this month</div><div class="stat-v">${money(a.kpis.raisedThisMonth, 'EUR', { noCents: true })}</div><div class="stat-sub">across ${a.kpis.liveProjects} live projects</div></div>
+        <div class="card stat"><div class="stat-k">Fee revenue YTD</div><div class="stat-v pos">${money(a.kpis.feeRevenueYtd, 'EUR', { noCents: true })}</div><div class="stat-sub">funding + performance + management</div></div>
+        <div class="card stat"><div class="stat-k">Payouts pending</div><div class="stat-v" style="color:var(--warn-600)">${a.kpis.payoutsPending}</div><div class="stat-sub">PR-00012 distribution batch</div></div>
+        <div class="card stat"><div class="stat-k">Reconciliation</div><div class="stat-v pos">Balanced</div><div class="stat-sub">last run 06:00 · 0 breaks</div></div>
+      </div>
+
+      <!-- ======================================= KYC QUEUE — FR-02, FR-28 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2>KYC review queue</h2>
+          <div class="row"><span class="note-fr">FR-02 · FR-28</span><button class="btn btn-ghost btn-sm" data-noop>Filters</button></div>
+        </div>
+        <div class="tablewrap">
+          <table class="tbl">
+            <thead><tr><th>User</th><th>Submitted</th><th>Document</th><th>Risk</th><th>Screening flags</th><th class="r">Action</th></tr></thead>
+            <tbody>
+              ${a.kycQueue.map(k => `
+                <tr>
+                  <td><strong>${k.name}</strong><div class="tiny muted mono">${k.id}</div></td>
+                  <td class="tiny nowrap">${k.submitted}</td>
+                  <td class="tiny">${k.doc}</td>
+                  <td><span class="${RISK_BADGE[k.risk]}">${k.risk}</span></td>
+                  <td>${k.flags.length
+                    ? k.flags.map(f => `<div class="badge badge-danger" style="margin:1px 0">${f}</div>`).join('')
+                    : '<span class="tiny muted">None</span>'}</td>
+                  <td class="r nowrap">
+                    <button class="btn btn-ghost btn-sm" data-noop>Open</button>
+                    <button class="btn btn-sm" data-noop>Approve</button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-ft tiny muted">
+          An approval writes <span class="mono">KYC_APPROVED</span> to the audit log with your user ID, the
+          previous status and a mandatory reason. Approvals cannot be backdated or deleted.
+        </div>
+      </div>
+
+      <!-- ======================================= PIPELINE — FR-04, FR-14 -->
+      <div class="card">
+        <div class="card-hd"><h2>Project pipeline</h2><span class="note-fr">FR-04 · FR-14</span></div>
+        <div class="tablewrap">
+          <table class="tbl">
+            <thead><tr><th>Project</th><th>Status</th><th>Owner</th><th>Updated</th><th>Blocking</th><th class="r">Action</th></tr></thead>
+            <tbody>
+              ${a.pipeline.map((r, i) => `
+                <tr>
+                  <td><strong>${r.name}</strong><div class="tiny muted mono">${r.id}</div></td>
+                  <td><span class="${STATUS_BADGE[r.status]}">${r.status.replace(/_/g, ' ')}</span></td>
+                  <td class="tiny">${r.owner}</td>
+                  <td class="tiny">${r.updated}</td>
+                  <td class="tiny muted">${[
+                    'Valuation report missing',
+                    'Legal DD in progress',
+                    'Awaiting 2 signatures',
+                    '—'
+                  ][i]}</td>
+                  <td class="r"><button class="btn btn-ghost btn-sm" data-noop>Review</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-ft tiny muted">
+          A project cannot move to PUBLISHED until ownership, cadastral, valuation and legal documents are
+          all VERIFIED. The transition is blocked server-side, not just hidden in the UI.
+        </div>
+      </div>
+
+      <!-- ======================================= AUDIT — FR-25, NFR-05 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2>Audit log</h2>
+          <div class="row"><span class="note-fr">FR-25 · NFR-05 · NFR-29</span><button class="btn btn-ghost btn-sm" data-noop>Search</button></div>
+        </div>
+        <div class="tablewrap">
+          <table class="tbl" style="min-width:920px">
+            <thead><tr><th>Timestamp</th><th>Actor</th><th>Role</th><th>Action</th><th>Object</th><th>Before</th><th>After</th><th>Ref</th></tr></thead>
+            <tbody>
+              ${a.audit.map(l => `
+                <tr>
+                  <td class="mono tiny nowrap">${l.ts}</td>
+                  <td class="mono tiny">${l.actor}</td>
+                  <td><span class="badge tiny">${l.role}</span></td>
+                  <td class="tiny"><strong>${l.action}</strong></td>
+                  <td class="mono tiny">${l.obj}</td>
+                  <td class="tiny muted">${l.before}</td>
+                  <td class="tiny">${l.after}</td>
+                  <td class="mono tiny">${l.ref}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-ft tiny muted">
+          Append-only. Entries are hash-chained to the previous record, so a deletion or edit anywhere in
+          the chain is detectable. Retention follows the statutory period, not the account lifetime.
+        </div>
+      </div>
+
+      <!-- ======================================= ROLES — FR-27 -->
+      <div class="card">
+        <div class="card-hd"><h2>Roles and permissions</h2><span class="note-fr">FR-27 · NFR-03</span></div>
+        <div class="tablewrap">
+          <table class="tbl" style="min-width:800px">
+            <thead><tr><th>Role</th><th>Users</th><th>KYC</th><th>Projects</th><th>Publish</th><th>Payouts</th><th>Audit</th></tr></thead>
+            <tbody>
+              ${[
+                ['SUPER_ADMIN', 'RW', 'RW', 'RW', 'Yes', 'RW', 'R'],
+                ['COMPLIANCE_OFFICER', 'R', 'RW', 'R', 'Veto', '—', 'R'],
+                ['PROPERTY_MANAGER', '—', '—', 'RW', 'Yes', '—', '—'],
+                ['FINANCE_MANAGER', '—', '—', 'R', '—', 'RW', 'R'],
+                ['SUPPORT_AGENT', 'R', 'R', 'R', '—', '—', '—'],
+                ['AUDITOR', 'R', 'R', 'R', '—', 'R', 'R'],
+                ['INVESTOR', 'own', 'own', 'public', '—', 'own', 'own']
+              ].map(r => `<tr>
+                <td><span class="badge badge-brand">${r[0]}</span></td>
+                ${r.slice(1).map(c => `<td class="tiny ${c === '—' ? 'muted' : ''}">${c}</td>`).join('')}
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-ft tiny muted">
+          No role can both approve a project and release its payouts — separation of duties is enforced at
+          the permission level, and SUPER_ADMIN actions require a second approver on financial operations.
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.querySelectorAll('[data-noop]').forEach(el =>
+    el.addEventListener('click', e => { e.preventDefault(); alert('Mockup only — not wired to a backend.'); }));
+});
+</script>
+</body>
+</html>

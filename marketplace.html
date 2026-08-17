@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketplace — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section">
+  <div class="row-between" style="margin-bottom:20px">
+    <div>
+      <h1 style="margin-bottom:4px">Investment marketplace</h1>
+      <p class="muted" style="margin:0">Every project below has passed legal due diligence and independent valuation. <span class="note-fr">FR-07 · FR-29</span></p>
+    </div>
+    <div class="row">
+      <label class="sr-only" for="sort">Sort by</label>
+      <select id="sort" class="inp" style="width:auto">
+        <option value="funding">Sort: funding progress</option>
+        <option value="new">Sort: newest</option>
+        <option value="min">Sort: lowest minimum</option>
+        <option value="value">Sort: property value</option>
+        <option value="risk">Sort: lowest risk</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="split-left">
+    <!-- ================================================== FILTERS — FR-29 -->
+    <aside class="card side">
+      <div class="card-hd"><h3>Filters</h3><button class="btn-quiet tiny" id="reset" type="button">Reset</button></div>
+      <div class="card-bd">
+        <div class="field">
+          <span class="lbl">Status</span>
+          <div class="row" data-chipgroup="multi" id="f-status" style="flex-wrap:wrap;gap:6px">
+            <button type="button" class="chip" data-v="FUNDING" aria-pressed="true">Funding</button>
+            <button type="button" class="chip" data-v="PUBLISHED">Opening soon</button>
+            <button type="button" class="chip" data-v="FULLY_FUNDED">Fully funded</button>
+            <button type="button" class="chip" data-v="ACTIVE">Held</button>
+            <button type="button" class="chip" data-v="DISTRIBUTION">Distributing</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Property type</span>
+          <div class="row" data-chipgroup="multi" id="f-type" style="flex-wrap:wrap;gap:6px">
+            <button type="button" class="chip" data-v="APARTMENT">Apartment</button>
+            <button type="button" class="chip" data-v="HOUSE">House</button>
+            <button type="button" class="chip" data-v="LAND">Land</button>
+            <button type="button" class="chip" data-v="COMMERCIAL">Commercial</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Risk level</span>
+          <div class="row" data-chipgroup="multi" id="f-risk" style="flex-wrap:wrap;gap:6px">
+            <button type="button" class="chip" data-v="LOW">Low</button>
+            <button type="button" class="chip" data-v="MEDIUM">Medium</button>
+            <button type="button" class="chip" data-v="HIGH">High</button>
+          </div>
+        </div>
+        <label class="field"><span class="lbl">Location</span>
+          <select class="inp" id="f-city">
+            <option value="">Any location</option>
+            <option>Chișinău</option>
+            <option>Ialoveni</option>
+          </select>
+        </label>
+        <label class="field"><span class="lbl">Maximum minimum investment</span>
+          <select class="inp" id="f-min">
+            <option value="0">Any</option>
+            <option value="10000">€100 or less</option>
+            <option value="25000">€250 or less</option>
+            <option value="50000">€500 or less</option>
+          </select>
+        </label>
+        <label class="field"><span class="lbl">Expected holding period</span>
+          <select class="inp" id="f-hold">
+            <option value="0">Any</option>
+            <option value="24">Up to 24 months</option>
+            <option value="36">Up to 36 months</option>
+            <option value="48">Up to 48 months</option>
+          </select>
+        </label>
+      </div>
+      <div class="card-ft tiny muted">
+        Filters and sorting are server-side and paginated in the real system — the result set will be far
+        larger than six projects.
+      </div>
+    </aside>
+
+    <!-- ================================================== RESULTS -->
+    <div>
+      <div class="row-between tiny muted" style="margin-bottom:12px">
+        <span id="count">—</span>
+        <span>Values shown are purchase price and independent valuation, not offers to sell.</span>
+      </div>
+      <div class="grid g2" id="results"></div>
+      <div class="card card-pad center muted" id="empty" hidden>
+        No project matches these filters. <button class="btn-quiet" id="reset2" type="button">Clear filters</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const on = id => [...document.querySelectorAll('#' + id + ' .chip[aria-pressed="true"]')].map(c => c.dataset.v);
+
+  function apply() {
+    const st = on('f-status'), ty = on('f-type'), rk = on('f-risk');
+    const city = document.getElementById('f-city').value;
+    const min = +document.getElementById('f-min').value;
+    const hold = +document.getElementById('f-hold').value;
+    const sort = document.getElementById('sort').value;
+
+    let list = DEMO.projects.filter(p =>
+      (!st.length || st.includes(p.status)) &&
+      (!ty.length || ty.includes(p.type)) &&
+      (!rk.length || rk.includes(p.risk)) &&
+      (!city || p.city === city) &&
+      (!min || p.minInvestment <= min) &&
+      (!hold || p.holdingMonths[1] <= hold)
+    );
+
+    const rank = { LOW: 0, MEDIUM: 1, HIGH: 2 };
+    list.sort((a, b) => ({
+      funding: () => (b.raisedAmount / b.targetAmount) - (a.raisedAmount / a.targetAmount),
+      new: () => b.id.localeCompare(a.id),
+      min: () => a.minInvestment - b.minInvestment,
+      value: () => b.purchasePrice - a.purchasePrice,
+      risk: () => rank[a.risk] - rank[b.risk]
+    }[sort])());
+
+    document.getElementById('results').innerHTML = list.map(projectCard).join('');
+    document.getElementById('count').textContent =
+      list.length + (list.length === 1 ? ' project' : ' projects') + ' · ' + DEMO.projects.length + ' total';
+    document.getElementById('empty').hidden = list.length > 0;
+  }
+
+  document.addEventListener('chipchange', apply);
+  ['f-city', 'f-min', 'f-hold', 'sort'].forEach(id =>
+    document.getElementById(id).addEventListener('change', apply));
+
+  function reset() {
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    ['f-city', 'f-min', 'f-hold'].forEach(id => document.getElementById(id).selectedIndex = 0);
+    apply();
+  }
+  document.getElementById('reset').addEventListener('click', reset);
+  document.getElementById('reset2').addEventListener('click', reset);
+
+  apply();
+});
+</script>
+</body>
+</html>

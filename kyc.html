@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identity verification — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section" style="max-width:940px">
+  <h1>Identity verification</h1>
+  <p class="muted">
+    Required before any investment. Verification is performed by an external provider; the platform stores
+    the outcome and an encrypted reference, not your raw documents. <span class="note-fr">FR-02 · NFR-31</span>
+  </p>
+
+  <ol class="steps" style="margin-top:24px">
+    <li data-state="done"><span class="n">✓</span> Account</li>
+    <li data-state="done"><span class="n">✓</span> Identity document</li>
+    <li data-state="done"><span class="n">✓</span> Liveness check</li>
+    <li data-state="active"><span class="n">4</span> Suitability</li>
+    <li><span class="n">5</span> AML screening</li>
+    <li><span class="n">6</span> Approved</li>
+  </ol>
+
+  <div class="split">
+    <div class="stack">
+      <!-- =============================================== STATUS -->
+      <div class="card">
+        <div class="card-hd"><h2>Verification status</h2><span class="badge badge-warn">IN REVIEW</span></div>
+        <div class="card-bd">
+          <ul class="tl">
+            <li data-state="done"><div><strong>Account created</strong> — email and phone verified</div><div class="when">2026-08-14 09:12</div></li>
+            <li data-state="done"><div><strong>Identity document submitted</strong> — Buletin de identitate, both sides</div><div class="when">2026-08-14 09:26</div></li>
+            <li data-state="done"><div><strong>Liveness &amp; face match passed</strong> — 98.4% match</div><div class="when">2026-08-14 09:28</div></li>
+            <li data-state="active"><div><strong>Suitability questionnaire</strong> — awaiting your answers</div><div class="when">outstanding</div></li>
+            <li><div><strong>AML / PEP / sanctions screening</strong> — runs automatically after submission</div><div class="when">pending</div></li>
+            <li><div><strong>Compliance approval</strong></div><div class="when">pending · typically under 24 h</div></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- =============================================== QUESTIONNAIRE — FR-03 -->
+      <div class="card">
+        <div class="card-hd"><h2>Suitability &amp; loss-capacity questionnaire</h2><span class="note-fr">FR-03 · FR-28</span></div>
+        <div class="card-bd">
+          <div class="alert alert-info" style="margin-bottom:18px">
+            This is not a formality. Your answers determine your investor classification and may cap how
+            much you can invest. Answer honestly — an inaccurate answer works against you, not for you.
+          </div>
+
+          <div class="field">
+            <span class="lbl">1. Annual net income</span>
+            <div class="row" data-chipgroup="single" style="flex-wrap:wrap">
+              <button type="button" class="chip">Under €5,000</button>
+              <button type="button" class="chip" aria-pressed="true">€5,000–€15,000</button>
+              <button type="button" class="chip">€15,000–€50,000</button>
+              <button type="button" class="chip">Over €50,000</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="lbl">2. Liquid savings you could access within a month</span>
+            <div class="row" data-chipgroup="single" style="flex-wrap:wrap">
+              <button type="button" class="chip">Under €1,000</button>
+              <button type="button" class="chip" aria-pressed="true">€1,000–€10,000</button>
+              <button type="button" class="chip">€10,000–€50,000</button>
+              <button type="button" class="chip">Over €50,000</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="lbl">3. Previous investment experience</span>
+            <div class="row" data-chipgroup="single" style="flex-wrap:wrap">
+              <button type="button" class="chip" aria-pressed="true">None</button>
+              <button type="button" class="chip">Deposits only</button>
+              <button type="button" class="chip">Stocks / bonds / funds</button>
+              <button type="button" class="chip">Real estate directly</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="lbl">4. If this investment lost 100% of its value, what would the effect be?</span>
+            <div class="row" data-chipgroup="single" style="flex-wrap:wrap">
+              <button type="button" class="chip">No material effect</button>
+              <button type="button" class="chip" aria-pressed="true">Unpleasant but manageable</button>
+              <button type="button" class="chip">Serious difficulty</button>
+              <button type="button" class="chip">I could not cope</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="lbl">5. Source of the funds you plan to invest</span>
+            <select class="inp" style="max-width:400px">
+              <option>Salary / employment income</option>
+              <option>Business income</option>
+              <option>Savings accumulated over time</option>
+              <option>Sale of property or other assets</option>
+              <option>Inheritance or gift</option>
+              <option>Remittances from abroad</option>
+            </select>
+          </div>
+
+          <hr class="hr">
+
+          <h3>Knowledge check</h3>
+          <p class="tiny muted">You must answer these correctly to proceed. You may retake after 24 hours.</p>
+          <div class="field">
+            <span class="lbl">Can you withdraw your investment before the property is sold?</span>
+            <div class="row" data-chipgroup="single" style="flex-wrap:wrap">
+              <button type="button" class="chip">Yes, at any time</button>
+              <button type="button" class="chip">Yes, with a fee</button>
+              <button type="button" class="chip" aria-pressed="true">No, capital is locked until exit</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="lbl">Who guarantees that you get your money back?</span>
+            <div class="row" data-chipgroup="single" style="flex-wrap:wrap">
+              <button type="button" class="chip">The platform</button>
+              <button type="button" class="chip">A deposit guarantee scheme</button>
+              <button type="button" class="chip" aria-pressed="true">Nobody — capital is at risk</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-ft row-between">
+          <span class="tiny muted">Answers are stored with a version stamp and re-asked annually.</span>
+          <button class="btn btn-accent" data-noop>Submit for review</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================== SIDEBAR -->
+    <aside class="stack">
+      <div class="card">
+        <div class="card-hd"><h3>Submitted documents</h3></div>
+        <div class="card-bd">
+          <ul class="doclist">
+            <li><span class="ico">IMG</span><span class="meta"><b style="font-size:13.5px">Buletin — front</b><span class="tiny muted">Encrypted · 14 Aug 2026</span></span><span class="badge badge-ok">OK</span></li>
+            <li><span class="ico">IMG</span><span class="meta"><b style="font-size:13.5px">Buletin — back</b><span class="tiny muted">Encrypted · 14 Aug 2026</span></span><span class="badge badge-ok">OK</span></li>
+            <li><span class="ico">VID</span><span class="meta"><b style="font-size:13.5px">Liveness capture</b><span class="tiny muted">Encrypted · 14 Aug 2026</span></span><span class="badge badge-ok">OK</span></li>
+            <li><span class="ico">PDF</span><span class="meta"><b style="font-size:13.5px">Proof of address</b><span class="tiny muted">Not required at your tier</span></span><span class="badge">N/A</span></li>
+          </ul>
+        </div>
+        <div class="card-ft tiny muted">
+          Documents are held in access-controlled storage, encrypted at rest, never publicly addressable,
+          and every access is logged with actor and reason.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h3>What each status means</h3></div>
+        <div class="card-bd">
+          <dl class="kv" style="grid-template-columns:auto 1fr;text-align:left">
+            <dt><span class="badge badge-warn">PENDING</span></dt><dd style="text-align:left">Submitted, under review. You cannot invest yet.</dd>
+            <dt><span class="badge badge-ok">VERIFIED</span></dt><dd style="text-align:left">Approved. You can invest up to your assessed capacity.</dd>
+            <dt><span class="badge badge-danger">REJECTED</span></dt><dd style="text-align:left">Not approved. You may appeal with additional documents.</dd>
+            <dt><span class="badge badge-danger">SUSPENDED</span></dt><dd style="text-align:left">Frozen pending a compliance review. Existing positions are unaffected.</dd>
+            <dt><span class="badge">EXPIRED</span></dt><dd style="text-align:left">Document expired. Re-verification required before further investment.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <h4>Your data</h4>
+        <p class="tiny muted" style="margin-bottom:10px">
+          You can request a copy of your personal data, or its deletion where the law permits. Investment
+          and transaction records must be retained for the statutory period even after account closure.
+        </p>
+        <div class="row"><button class="btn btn-ghost btn-sm" data-noop>Request my data</button><button class="btn btn-ghost btn-sm" data-noop>Privacy notice</button></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

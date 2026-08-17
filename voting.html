@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exit vote — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section" id="page"></main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const v = DEMO.vote;
+  const p = projectById(v.projectId);
+  const cast = v.unitsYes + v.unitsNo + v.unitsAbstain;
+  const yesOfCast = Math.round((v.unitsYes * 10000) / (v.unitsYes + v.unitsNo));   // bps of decisive votes
+  const turnout = Math.round((cast * 10000) / v.unitsTotal);
+  const offerPrice = 24800000;
+
+  const state = { choice: null, done: false };
+
+  function render() {
+    document.getElementById('page').innerHTML = `
+    <nav class="tiny muted" style="margin-bottom:10px"><a href="portfolio.html">Portfolio</a> › Voting › <span class="mono">${v.id}</span></nav>
+
+    <div class="row-between" style="margin-bottom:18px">
+      <div>
+        <div class="row" style="gap:8px;margin-bottom:6px">
+          <span class="badge badge-warn">VOTE OPEN</span>
+          <span class="badge badge-brand">EXIT DECISION</span>
+          <span class="badge">closes ${v.closesOn}</span>
+        </div>
+        <h1 style="margin-bottom:4px">${v.title}</h1>
+        <p class="muted" style="margin:0">
+          <a href="property.html?id=${p.id}">${p.name}</a> · <span class="mono">${p.id}</span> · vote <span class="mono">${v.id}</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="stack">
+        <!-- ======================================= THE PROPOSAL -->
+        <div class="card">
+          <div class="card-hd"><h2>The proposal</h2><span class="note-fr">FR-16 · FR-17</span></div>
+          <div class="card-bd">
+            <p>${v.detail}</p>
+            <div class="grid g4" style="gap:12px;margin:18px 0">
+              <div><div class="stat-k">Purchase price (2025)</div><div class="stat-v">${money(p.purchasePrice, 'EUR', { noCents: true })}</div></div>
+              <div><div class="stat-k">Current valuation</div><div class="stat-v">${money(p.valuation, 'EUR', { noCents: true })}</div><div class="stat-sub">12 Aug 2026</div></div>
+              <div><div class="stat-k">Binding offer</div><div class="stat-v pos">${money(offerPrice, 'EUR', { noCents: true })}</div><div class="stat-sub">+8.8% over valuation</div></div>
+              <div><div class="stat-k">Est. gross profit</div><div class="stat-v pos">${money(offerPrice - p.purchasePrice, 'EUR', { noCents: true })}</div></div>
+            </div>
+
+            <h3>If this passes — illustrative distribution</h3>
+            <dl class="kv" style="max-width:560px">
+              <dt>Sale price</dt><dd>${money(offerPrice)}</dd>
+              <dt>Less: purchase price</dt><dd>−${money(p.purchasePrice)}</dd>
+              <dt>Less: transaction &amp; legal costs (est.)</dt><dd>−${money(420000)}</dd>
+              <dt>Less: accrued management fee</dt><dd>−${money(315000)}</dd>
+              <div class="kv-total" style="display:contents"><dt>Gross profit</dt><dd>${money(offerPrice - p.purchasePrice - 420000 - 315000)}</dd></div>
+              <dt style="padding-top:12px">Less: performance fee (10%)</dt><dd style="padding-top:12px">−${money(applyBps(offerPrice - p.purchasePrice - 420000 - 315000, 1000))}</dd>
+              <div class="kv-total" style="display:contents"><dt>Distributable to investors</dt><dd>${money(p.purchasePrice + (offerPrice - p.purchasePrice - 420000 - 315000) - applyBps(offerPrice - p.purchasePrice - 420000 - 315000, 1000))}</dd></div>
+            </dl>
+            <div class="alert alert-info" style="margin-top:16px">
+              <strong>Your ${v.myUnits} units would receive approximately ${money(Math.round((p.purchasePrice + (offerPrice - p.purchasePrice - 420000 - 315000) - applyBps(offerPrice - p.purchasePrice - 420000 - 315000, 1000)) * v.myUnits / v.unitsTotal))}</strong>
+              against ${money(200000)} invested — an estimated gain of
+              ${money(Math.round((p.purchasePrice + (offerPrice - p.purchasePrice - 420000 - 315000) - applyBps(offerPrice - p.purchasePrice - 420000 - 315000, 1000)) * v.myUnits / v.unitsTotal) - 200000)}.
+              Costs are estimates; the final decont will differ.
+            </div>
+            <div class="alert alert-warn" style="margin-top:12px">
+              <strong>If this fails,</strong> the property continues to be held, this offer lapses, and there is no
+              guarantee that a comparable offer appears again. Voting NO is a decision to keep holding, with
+              all the risks that carries.
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================= CAST VOTE -->
+        <div class="card">
+          <div class="card-hd"><h2>Cast your vote</h2><span class="badge">${v.myUnits} units · ${interestPct(v.myUnits, v.unitsTotal)} of the vote</span></div>
+          <div class="card-bd">
+            ${state.done ? `
+              <div class="alert alert-ok">
+                <strong>Vote recorded — ${state.choice}.</strong> Reference <span class="mono">VOTE-${v.id}-${DEMO.investor.id}</span>,
+                weight ${v.myUnits} units. You may change your vote until ${v.closesOn}; each change is
+                written to the audit log and only the final vote counts.
+                <div style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="change">Change my vote</button></div>
+              </div>` : `
+              <p class="muted">
+                Voting power is proportional to units held, not one vote per person. Your ${v.myUnits} units carry
+                ${interestPct(v.myUnits, v.unitsTotal)} of the total.
+              </p>
+              <div class="grid g3" style="margin:16px 0">
+                <button class="btn btn-accent btn-lg" data-choice="YES">Vote YES — sell</button>
+                <button class="btn btn-ghost btn-lg" data-choice="NO">Vote NO — keep holding</button>
+                <button class="btn btn-ghost btn-lg" data-choice="ABSTAIN">Abstain</button>
+              </div>
+              <p class="tiny muted" style="margin:0">
+                An abstention counts toward quorum but not toward the 70% threshold. Not voting at all counts
+                for neither.
+              </p>`}
+          </div>
+        </div>
+
+        <!-- ======================================= HISTORY -->
+        <div class="card">
+          <div class="card-hd"><h2>Past votes on your projects</h2></div>
+          <div class="tablewrap">
+            <table class="tbl">
+              <thead><tr><th>Vote</th><th>Project</th><th>Question</th><th class="r">Result</th><th>Outcome</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="mono tiny">VT-00038</td><td class="mono tiny">PR-00012</td>
+                  <td>Approve sale at €122,000</td>
+                  <td class="r"><strong class="pos">63.4% YES</strong><div class="tiny muted">threshold 60% · turnout 81%</div></td>
+                  <td><span class="badge badge-ok">PASSED — sold</span></td>
+                </tr>
+                <tr>
+                  <td class="mono tiny">VT-00031</td><td class="mono tiny">PR-00019</td>
+                  <td>Approve €12,000 renovation budget</td>
+                  <td class="r"><strong class="pos">88.1% YES</strong><div class="tiny muted">threshold 50% · turnout 64%</div></td>
+                  <td><span class="badge badge-ok">PASSED</span></td>
+                </tr>
+                <tr>
+                  <td class="mono tiny">VT-00024</td><td class="mono tiny">PR-00012</td>
+                  <td>Approve early sale at €108,000</td>
+                  <td class="r"><strong class="neg">41.2% YES</strong><div class="tiny muted">threshold 60% · turnout 72%</div></td>
+                  <td><span class="badge badge-danger">REJECTED</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-ft tiny muted">
+            The 2025 rejection is the point of the mechanism: the property was later sold for €122,000
+            instead of €108,000. A vote that fails is not a malfunction.
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================= LIVE RESULT -->
+      <aside class="stack">
+        <div class="card">
+          <div class="card-hd"><h3>Live result</h3><span class="badge badge-warn">7 days left</span></div>
+          <div class="card-bd">
+            <div class="votebar">
+              <div class="yes" style="width:${yesOfCast / 100}%">${(yesOfCast / 100).toFixed(1)}% YES</div>
+              <div class="no" style="width:${100 - yesOfCast / 100}%">${(100 - yesOfCast / 100).toFixed(1)}% NO</div>
+            </div>
+            <div class="threshold"><i style="left:${v.thresholdBps / 100}%"></i><span style="position:absolute;left:${v.thresholdBps / 100}%;transform:translateX(-50%)">70% threshold</span></div>
+
+            <dl class="kv" style="margin-top:26px">
+              <dt>YES</dt><dd>${v.unitsYes} units</dd>
+              <dt>NO</dt><dd>${v.unitsNo} units</dd>
+              <dt>Abstain</dt><dd>${v.unitsAbstain} units</dd>
+              <dt>Not yet voted</dt><dd>${v.unitsTotal - cast} units</dd>
+              <div class="kv-total" style="display:contents"><dt>Turnout</dt><dd>${(turnout / 100).toFixed(1)}%</dd></div>
+            </dl>
+
+            <hr class="hr">
+            <dl class="kv">
+              <dt>Approval threshold</dt><dd>${v.thresholdBps / 100}% of decisive units</dd>
+              <dt>Quorum required</dt><dd>${v.quorumBps / 100}%</dd>
+              <dt>Quorum status</dt><dd>${turnout >= v.quorumBps ? '<span class="badge badge-ok">Met</span>' : '<span class="badge badge-warn">Not met</span>'}</dd>
+              <dt>Currently</dt><dd>${yesOfCast >= v.thresholdBps ? '<span class="badge badge-ok">Would pass</span>' : '<span class="badge badge-warn">Would fail</span>'}</dd>
+            </dl>
+          </div>
+          <div class="card-ft tiny muted">
+            Results update in real time but are provisional until the vote closes. The final tally is
+            sealed, hashed and filed with the project documents.
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <h4>Why units, not people</h4>
+          <p class="tiny muted" style="margin:0">
+            Weighting by economic interest means someone holding 100 units carries 100× the weight of
+            someone holding 1 — because they carry 100× the exposure to the outcome. Headcount voting would
+            let a large number of very small holders bind the capital of much larger ones.
+          </p>
+        </div>
+      </aside>
+    </div>`;
+
+    document.querySelectorAll('[data-choice]').forEach(b =>
+      b.addEventListener('click', () => { state.choice = b.dataset.choice; state.done = true; render(); }));
+    const ch = document.getElementById('change');
+    if (ch) ch.addEventListener('click', () => { state.done = false; render(); });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

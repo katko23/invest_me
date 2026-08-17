@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secondary market — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section" id="page"></main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const s = DEMO.secondary;
+  const p = projectById(s.projectId);
+  const maxDepth = Math.max(...s.sells.map(o => o.units), ...s.buys.map(o => o.units));
+  const bestBid = Math.max(...s.buys.map(o => o.price));
+  const bestAsk = Math.min(...s.sells.map(o => o.price));
+
+  const st = { units: 2, price: 55000 };
+
+  function render() {
+    const gross = st.units * st.price;
+    const fee = applyBps(gross, s.feeBps);
+
+    document.getElementById('page').innerHTML = `
+    <div class="alert alert-warn" style="margin-bottom:20px">
+      <strong>Phase 2 feature — not part of the first launch.</strong> A secondary market in investment
+      interests raises materially harder regulatory questions than the primary market: it may constitute
+      operating a trading facility. This screen is a design mockup only, and the feature must not ship
+      before the legal review concludes and CNPF confirms what is permitted.
+    </div>
+
+    <div class="row-between" style="margin-bottom:18px">
+      <div>
+        <h1 style="margin-bottom:4px">Secondary market</h1>
+        <p class="muted" style="margin:0">
+          Sell units to other verified investors before the project exits ·
+          <a href="property.html?id=${p.id}">${p.name}</a>
+        </p>
+      </div>
+      <div class="row">
+        <label class="sr-only" for="proj">Project</label>
+        <select id="proj" class="inp" style="width:auto">
+          <option>${p.name} (${p.id})</option>
+          <option>Casă individuală — Durlești (PR-00028)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid g4" style="margin-bottom:20px">
+      <div class="card stat"><div class="stat-k">Last traded</div><div class="stat-v">${money(s.lastPrice)}</div><div class="stat-sub">per unit · 15 Aug</div></div>
+      <div class="card stat"><div class="stat-k">Best bid</div><div class="stat-v pos">${money(bestBid)}</div><div class="stat-sub">${s.buys.find(b => b.price === bestBid).units} units wanted</div></div>
+      <div class="card stat"><div class="stat-k">Best ask</div><div class="stat-v neg">${money(bestAsk)}</div><div class="stat-sub">${s.sells.find(b => b.price === bestAsk).units} units offered</div></div>
+      <div class="card stat"><div class="stat-k">Issue price</div><div class="stat-v">${money(p.unitPrice)}</div><div class="stat-sub">at funding, Mar 2025</div></div>
+    </div>
+
+    <div class="split">
+      <div class="stack">
+        <!-- ======================================= ORDER BOOK -->
+        <div class="card">
+          <div class="card-hd"><h2>Order book</h2><span class="note-fr">FR-19 · FR-20</span></div>
+          <div class="book">
+            <div class="book-col book-sell">
+              <h4>Sell orders (asks)</h4>
+              ${s.sells.sort((a, b) => b.price - a.price).map(o => `
+                <div class="book-row">
+                  <i class="depth" style="width:${(o.units * 100) / maxDepth}%"></i>
+                  <span>${money(o.price)}</span><span>${o.units} units</span>
+                </div>`).join('')}
+            </div>
+            <div class="book-col book-buy">
+              <h4>Buy orders (bids)</h4>
+              ${s.buys.sort((a, b) => b.price - a.price).map(o => `
+                <div class="book-row">
+                  <i class="depth" style="width:${(o.units * 100) / maxDepth}%"></i>
+                  <span>${money(o.price)}</span><span>${o.units} units</span>
+                </div>`).join('')}
+            </div>
+          </div>
+          <div class="card-ft tiny muted">
+            Spread ${money(bestAsk - bestBid)} · ${((bestAsk - bestBid) * 100 / bestBid).toFixed(1)}%.
+            A wide spread means the market is thin: you may not be able to sell at the price you see,
+            or at all. There is no market maker and no guaranteed liquidity.
+          </div>
+        </div>
+
+        <!-- ======================================= MY ORDERS -->
+        <div class="card">
+          <div class="card-hd"><h2>My open orders</h2><span class="badge">${s.myOrders.length}</span></div>
+          <div class="tablewrap">
+            <table class="tbl">
+              <thead><tr><th>Order</th><th>Side</th><th>Project</th><th class="r">Units</th><th class="r">Price</th><th class="r">Filled</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                ${s.myOrders.map(o => `
+                  <tr>
+                    <td class="mono tiny">${o.id}</td>
+                    <td><span class="badge ${o.side === 'SELL' ? 'badge-danger' : 'badge-ok'}">${o.side}</span></td>
+                    <td class="mono tiny">${o.projectId}</td>
+                    <td class="r">${o.units}</td>
+                    <td class="r">${money(o.price)}</td>
+                    <td class="r">${o.filled} / ${o.units}</td>
+                    <td><span class="badge badge-warn">${o.status}</span></td>
+                    <td class="r"><button class="btn btn-ghost btn-sm" data-noop>Cancel</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ======================================= RULES -->
+        <div class="card">
+          <div class="card-hd"><h2>Rules of the market</h2></div>
+          <div class="card-bd">
+            <dl class="kv" style="max-width:640px">
+              <dt>Who can trade</dt><dd>Verified investors only, both sides</dd>
+              <dt>What transfers</dt><dd>Whole units and the economic interest attached to them</dd>
+              <dt>Platform fee</dt><dd>${(s.feeBps / 100).toFixed(1)}% of transaction value, charged to the seller</dd>
+              <dt>Settlement</dt><dd>Atomic — position and funds move in one transaction, or neither moves</dd>
+              <dt>Lock-up</dt><dd>No sales during an open exit vote or in the 30 days before a distribution</dd>
+              <dt>Price limits</dt><dd>±30% of the last independent valuation per unit</dd>
+              <dt>Order lifetime</dt><dd>30 days, then automatically cancelled</dd>
+            </dl>
+            <div class="alert alert-warn" style="margin-top:16px">
+              <strong>The price here is not a valuation.</strong> It is whatever another investor is willing to
+              pay today. It can be well below the independent valuation, and a thin book means you may be
+              unable to exit at any price.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================= CREATE ORDER -->
+      <aside class="stack">
+        <div class="card">
+          <div class="card-hd"><h3>Create an order</h3></div>
+          <div class="card-bd">
+            <div class="row" data-chipgroup="single" style="margin-bottom:14px">
+              <button type="button" class="chip" aria-pressed="true" style="flex:1;justify-content:center">Sell</button>
+              <button type="button" class="chip" style="flex:1;justify-content:center">Buy</button>
+            </div>
+
+            <label class="field">
+              <span class="lbl">Units to sell</span>
+              <input class="inp" id="u" type="number" value="${st.units}" min="1" max="4">
+              <div class="hint">You hold 4 units in this project</div>
+            </label>
+
+            <label class="field">
+              <span class="lbl">Price per unit</span>
+              <div class="inp-money"><span>€</span><input id="pr" type="number" value="${st.price / 100}" step="1"></div>
+              <div class="hint">Last traded ${money(s.lastPrice)} · valuation ${money(Math.round(p.valuation / p.unitsTotal))}</div>
+            </label>
+
+            <dl class="kv">
+              <dt>Gross proceeds</dt><dd>${money(gross)}</dd>
+              <dt>Platform fee (${(s.feeBps / 100).toFixed(1)}%)</dt><dd>−${money(fee)}</dd>
+              <div class="kv-total" style="display:contents"><dt>You receive</dt><dd>${money(gross - fee)}</dd></div>
+            </dl>
+
+            <p class="tiny muted" style="margin:12px 0 0">
+              Against ${money(st.units * p.unitPrice)} originally paid for these units, that is a
+              ${gross - fee >= st.units * p.unitPrice ? 'gain' : 'loss'} of
+              <strong class="${gross - fee >= st.units * p.unitPrice ? 'pos' : 'neg'}">${money(Math.abs(gross - fee - st.units * p.unitPrice))}</strong>.
+            </p>
+          </div>
+          <div class="card-ft">
+            <button class="btn btn-accent btn-block" data-noop>Place sell order</button>
+            <p class="tiny muted center" style="margin:8px 0 0">Phase 2 · not available</p>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <h4>Why this is not in the MVP</h4>
+          <p class="tiny muted" style="margin:0">
+            Running a venue where third parties buy and sell investment interests can itself be a regulated
+            activity, separate from the crowdfunding authorisation. Building it first would put the whole
+            platform at regulatory risk before the primary market has proven a single exit.
+          </p>
+        </div>
+      </aside>
+    </div>`;
+
+    document.getElementById('u').addEventListener('input', e => { st.units = +e.target.value || 0; render(); document.getElementById('u').focus(); });
+    document.getElementById('pr').addEventListener('input', e => { st.price = Math.round((+e.target.value || 0) * 100); render(); document.getElementById('pr').focus(); });
+    document.querySelectorAll('[data-noop]').forEach(el =>
+      el.addEventListener('click', ev => { ev.preventDefault(); alert('Mockup only — Phase 2 feature, not wired to a backend.'); }));
+    initChips();
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImobilParte — Real-estate investment from €100</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<!-- ============================================================ HERO — FR-24, NFR-35 -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="badge" style="background:rgba(255,255,255,.16);color:#fff">Phase 0 · Demand validation</span>
+      <h1>Real-estate investment starting from €100.</h1>
+      <p>
+        A €100,000 apartment, divided into 1,000 investment units. Buy the number you can afford,
+        hold a proportional economic interest, and share in what the property actually sells for —
+        after clearly disclosed fees.
+      </p>
+      <div class="row" style="margin-top:22px;flex-wrap:wrap">
+        <a class="btn btn-accent btn-lg" href="marketplace.html">Browse projects</a>
+        <a class="btn btn-ghost btn-lg" href="#how">How it works</a>
+      </div>
+      <p class="tiny" style="margin-top:18px;color:rgba(255,255,255,.65);max-width:56ch">
+        Capital at risk. Property can lose value, stay flat, or prove hard to sell. Nothing here is a
+        guaranteed return, and this simulation does not accept money.
+      </p>
+    </div>
+    <div class="compare" aria-label="Accessibility comparison">
+      <div class="compare-item">
+        <div class="lbl2">Buying an apartment outright</div>
+        <div class="amt">€100,000</div>
+        <div class="bar"></div>
+      </div>
+      <div class="compare-item">
+        <div class="lbl2">One investment unit</div>
+        <div class="amt">€100</div>
+        <div class="bar bar-sm"></div>
+      </div>
+      <p class="tiny" style="margin:0;color:rgba(255,255,255,.7)">
+        Same asset class. Entry ticket reduced by a factor of 1,000.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ HOW IT WORKS — FR-07..FR-18 -->
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="row-between" style="margin-bottom:18px">
+      <h2 style="margin:0">How it works</h2>
+      <a class="btn-quiet" href="#structure">What do I actually own? →</a>
+    </div>
+    <div class="grid g4">
+      <div class="card card-pad">
+        <span class="badge badge-brand">1</span>
+        <h3 style="margin-top:10px">Verify once</h3>
+        <p class="muted" style="margin:0">Identity verification and a short suitability questionnaire, as required for a regulated financial product.</p>
+      </div>
+      <div class="card card-pad">
+        <span class="badge badge-brand">2</span>
+        <h3 style="margin-top:10px">Choose a project</h3>
+        <p class="muted" style="margin:0">Every project publishes its title extract, cadastral plan, independent valuation and legal due-diligence report before funding opens.</p>
+      </div>
+      <div class="card card-pad">
+        <span class="badge badge-brand">3</span>
+        <h3 style="margin-top:10px">Buy units</h3>
+        <p class="muted" style="margin:0">Payment is handled by a regulated payment provider. Your position and every fee are recorded against a unique transaction ID.</p>
+      </div>
+      <div class="card card-pad">
+        <span class="badge badge-brand">4</span>
+        <h3 style="margin-top:10px">Vote, then exit</h3>
+        <p class="muted" style="margin:0">Sale is decided by a vote weighted by economic interest, not headcount. Proceeds are distributed pro rata after fees.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ FEATURED PROJECTS — FR-07 -->
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="row-between" style="margin-bottom:18px">
+      <h2 style="margin:0">Open projects</h2>
+      <a class="btn btn-ghost btn-sm" href="marketplace.html">See all 6 projects</a>
+    </div>
+    <div class="grid g3" id="featured"></div>
+  </div>
+</section>
+
+<!-- ============================================================ STRUCTURE — FR-24, master doc §19 -->
+<section class="section" id="structure" style="background:var(--surface);border-block:1px solid var(--line)">
+  <div class="wrap split">
+    <div>
+      <h2>What you actually own</h2>
+      <p>
+        You do not become one of 300 registered co-owners on a cadastral title — that structure is
+        unmanageable and would make any exit nearly impossible. Instead, each property is held by a
+        dedicated special-purpose vehicle (SPV), and investors hold interests in that SPV.
+      </p>
+      <pre class="mono tiny" style="background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;overflow-x:auto">
+              INVESTORS
+     Andrei 1.0%   Elena 0.4%   Ion 2.5%
+                   │
+                   │  hold interests in
+                   ▼
+          ┌────────────────────┐
+          │  Property SPV #031 │  ← separate legal entity
+          └─────────┬──────────┘
+                    │  registered owner
+                    ▼
+              THE PROPERTY
+          Apartament 2 camere
+               €100,000
+
+   The platform operates the technology and the
+   marketplace. It is not the owner of the property
+   and does not hold investor money.</pre>
+      <div class="alert alert-warn" style="margin-top:16px">
+        <strong>Not yet a live offering.</strong> The exact investor instrument, the SPV form, the custody
+        arrangement and the tax treatment must be confirmed with Moldova-qualified counsel and, where
+        applicable, with CNPF under Law No. 181/2023, before any money is accepted.
+      </div>
+    </div>
+    <aside class="card">
+      <div class="card-hd"><h3>Fees, in full</h3><span class="badge">FR-21</span></div>
+      <div class="card-bd">
+        <dl class="kv">
+          <dt>Funding fee</dt><dd>1.5% of amount invested</dd>
+          <dt>Performance fee</dt><dd>10% of gross profit</dd>
+          <dt>Secondary-market fee</dt><dd>0.5% per transaction</dd>
+          <dt>Management fee</dt><dd>0.5% / year of valuation</dd>
+          <dt>Entry / exit / account fee</dt><dd>None</dd>
+        </dl>
+        <hr class="hr">
+        <p class="tiny muted" style="margin:0">
+          The performance fee applies only to realised profit on sale. If a property sells at or below
+          its purchase price, no performance fee is charged — and you may receive back less than you invested.
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============================================================ TRANSPARENCY — NFR-35, §32 -->
+<section class="section">
+  <div class="wrap">
+    <h2>Every project shows the same twelve facts</h2>
+    <p class="muted" style="max-width:62ch">
+      No project reaches the marketplace without all of these verified. Where a check is pending, it is
+      shown as pending rather than omitted.
+    </p>
+    <div class="card" style="margin-top:16px">
+      <div class="card-bd grid g2" style="gap:0 40px">
+        <dl class="kv">
+          <dt>Purchase price</dt><dd>€100,000.00</dd>
+          <dt>Independent valuation</dt><dd>€104,000.00</dd>
+          <dt>Cadastral status</dt><dd><span class="badge badge-ok">Verified</span></dd>
+          <dt>Ownership</dt><dd><span class="badge badge-ok">Verified</span></dd>
+          <dt>Debt</dt><dd><span class="badge badge-ok">None</span></dd>
+          <dt>Mortgage / lien</dt><dd><span class="badge badge-ok">None</span></dd>
+        </dl>
+        <dl class="kv">
+          <dt>Seller / developer</dt><dd><span class="badge badge-ok">Verified</span></dd>
+          <dt>Investment target</dt><dd>€100,000.00</dd>
+          <dt>Invested to date</dt><dd>€76,400.00</dd>
+          <dt>Remaining</dt><dd>€23,600.00</dd>
+          <dt>Investors</dt><dd>83</dd>
+          <dt>Last valuation</dt><dd>28 Jul 2026</dd>
+        </dl>
+      </div>
+      <div class="card-ft tiny muted">
+        Estimated current value is an estimate produced by a licensed valuer. It is not a price anyone has
+        offered, and it is not profit. Only a completed sale produces a realised result.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ INTENT CAPTURE — master doc §23 -->
+<section class="section" style="background:var(--surface);border-top:1px solid var(--line)">
+  <div class="wrap split">
+    <div>
+      <h2>Would you invest, if this were real?</h2>
+      <p class="muted">
+        We are measuring demand before raising a single leu. Tell us what you would put into a project
+        like these — it costs you nothing and commits you to nothing.
+      </p>
+      <form onsubmit="event.preventDefault();document.getElementById('intent-ok').hidden=false;this.hidden=true;">
+        <div class="field">
+          <span class="lbl">How much would you invest in your first project?</span>
+          <div class="row" data-chipgroup="single" style="flex-wrap:wrap">
+            <button type="button" class="chip">€100</button>
+            <button type="button" class="chip" aria-pressed="true">€500</button>
+            <button type="button" class="chip">€1,000</button>
+            <button type="button" class="chip">€5,000+</button>
+          </div>
+        </div>
+        <div class="grid g2">
+          <label class="field"><span class="lbl">Preferred property type</span>
+            <select class="inp"><option>Apartment</option><option>House</option><option>Land</option><option>Commercial</option><option>No preference</option></select>
+          </label>
+          <label class="field"><span class="lbl">Preferred holding period</span>
+            <select class="inp"><option>Up to 12 months</option><option selected>12–24 months</option><option>24–36 months</option><option>36+ months</option></select>
+          </label>
+          <label class="field"><span class="lbl">Email</span><input class="inp" type="email" placeholder="you@example.md" required></label>
+          <label class="field"><span class="lbl">Phone (optional)</span><input class="inp" type="tel" placeholder="+373 ..."></label>
+        </div>
+        <label class="check">
+          <input type="checkbox" required>
+          <span class="tiny">I understand this is a simulation, that no investment is being offered, and that my
+          answers will be used to assess demand. I have read the <a href="#">privacy notice</a>.</span>
+        </label>
+        <button class="btn btn-accent btn-lg" type="submit">Register my interest</button>
+      </form>
+      <div class="alert alert-ok" id="intent-ok" hidden>
+        <strong>Recorded.</strong> You are on the early-access list. We will contact you when a real,
+        authorised project opens — not before.
+      </div>
+    </div>
+    <aside class="card">
+      <div class="card-hd"><h3>Validation funnel</h3><span class="badge">Live</span></div>
+      <div class="card-bd">
+        <dl class="kv">
+          <dt>Visitors</dt><dd>10,412</dd>
+          <dt>Registered</dt><dd>2,043</dd>
+          <dt>Viewed a project</dt><dd>612</dd>
+          <dt>Simulated an investment</dt><dd>254</dd>
+          <dt>Declared intent</dt><dd>121</dd>
+          <dt>Would invest real money</dt><dd>71</dd>
+          <dt class="nowrap">Would invest €1,000+</dt><dd>26</dd>
+        </dl>
+        <hr class="hr">
+        <p class="tiny muted" style="margin:0">
+          These are the numbers worth taking to a regulated partner, a developer or an investor —
+          not the visitor count.
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const featured = DEMO.projects.filter(p => ['FUNDING', 'PUBLISHED'].includes(p.status)).slice(0, 3);
+    document.getElementById('featured').innerHTML = featured.map(projectCard).join('');
+  });
+</script>
+</body>
+</html>

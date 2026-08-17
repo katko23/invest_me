@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My portfolio — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section" id="page"></main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const inv = DEMO.investor;
+  const unrealised = inv.currentEstimated - inv.totalInvested;
+  const totalUnits = inv.positions.reduce((s, x) => s + x.units, 0);
+  const retBps = Math.round((unrealised * 10000) / inv.totalInvested);
+
+  document.getElementById('page').innerHTML = `
+  <div class="row-between" style="margin-bottom:20px">
+    <div>
+      <h1 style="margin-bottom:4px">My portfolio</h1>
+      <p class="muted" style="margin:0">
+        ${inv.name} · <span class="mono">${inv.id}</span> ·
+        <span class="badge badge-ok">KYC ${inv.kycStatus}</span>
+        <span class="badge">${inv.classification.replace('_', '-')}</span>
+        ${inv.mfaEnabled ? '<span class="badge badge-ok">MFA on</span>' : ''}
+      </p>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost btn-sm" data-noop>Export CSV</button>
+      <a class="btn btn-accent btn-sm" href="marketplace.html">Invest again</a>
+    </div>
+  </div>
+
+  <!-- =============================================== KPIs — FR-12 -->
+  <div class="grid g4" style="margin-bottom:20px">
+    <div class="card stat"><div class="stat-k">Total invested</div><div class="stat-v">${money(inv.totalInvested)}</div><div class="stat-sub">${inv.positions.length} projects · ${totalUnits} units</div></div>
+    <div class="card stat"><div class="stat-k">Current estimated value</div><div class="stat-v">${money(inv.currentEstimated)}</div><div class="stat-sub">estimate, not an offer</div></div>
+    <div class="card stat"><div class="stat-k">Unrealised estimated profit</div><div class="stat-v ${unrealised >= 0 ? 'pos' : 'neg'}">${unrealised >= 0 ? '+' : ''}${money(unrealised)}</div><div class="stat-sub">${(retBps / 100).toFixed(1)}% — not yet money</div></div>
+    <div class="card stat"><div class="stat-k">Realised profit</div><div class="stat-v pos">+${money(inv.realisedProfit)}</div><div class="stat-sub">from 1 completed exit</div></div>
+  </div>
+
+  <div class="alert alert-warn" style="margin-bottom:20px">
+    <strong>Estimated value is not profit.</strong> ${money(unrealised)} of the figures above is an unrealised
+    estimate based on periodic valuations by licensed valuers. It becomes money only when a property is
+    sold and proceeds are distributed — and it can fall before then.
+  </div>
+
+  <div class="split">
+    <div class="stack">
+      <!-- =============================================== HOLDINGS — FR-11, FR-12 -->
+      <div class="card">
+        <div class="card-hd"><h2>Holdings</h2><span class="note-fr">FR-11 · FR-12</span></div>
+        <div class="tablewrap">
+          <table class="tbl">
+            <thead><tr>
+              <th>Project</th><th>Status</th><th class="r">Units</th><th class="r">Interest</th>
+              <th class="r">Invested</th><th class="r">Est. value</th><th class="r">Est. P/L</th><th></th>
+            </tr></thead>
+            <tbody>
+              ${inv.positions.map(pos => {
+                const p = projectById(pos.projectId);
+                const pl = pos.valueEst - pos.invested;
+                return `<tr>
+                  <td>
+                    <a href="property.html?id=${p.id}"><strong>${p.name}</strong></a>
+                    <div class="tiny muted">${p.city} · since ${pos.since} · <span class="mono">${p.id}</span></div>
+                  </td>
+                  <td><span class="${STATUS_BADGE[pos.status]}">${pos.status.replace(/_/g, ' ')}</span></td>
+                  <td class="r">${pos.units}</td>
+                  <td class="r">${interestPct(pos.units, p.unitsTotal)}</td>
+                  <td class="r">${money(pos.invested)}</td>
+                  <td class="r">${money(pos.valueEst)}</td>
+                  <td class="r ${pl >= 0 ? 'pos' : 'neg'}">${pl >= 0 ? '+' : ''}${money(pl)}</td>
+                  <td class="r"><a class="btn-quiet tiny" href="property.html?id=${p.id}">Open</a></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+            <tfoot><tr style="background:var(--surface-2);font-weight:650">
+              <td colspan="2">Total</td>
+              <td class="r">${totalUnits}</td><td class="r">—</td>
+              <td class="r">${money(inv.totalInvested)}</td>
+              <td class="r">${money(inv.currentEstimated)}</td>
+              <td class="r pos">+${money(unrealised)}</td><td></td>
+            </tr></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- =============================================== TRANSACTIONS — FR-13 -->
+      <div class="card">
+        <div class="card-hd">
+          <h2>Transaction history</h2>
+          <div class="row"><span class="note-fr">FR-13</span><button class="btn btn-ghost btn-sm" data-noop>Filter</button></div>
+        </div>
+        <div class="tablewrap">
+          <table class="tbl">
+            <thead><tr><th>ID</th><th>Date</th><th>Type</th><th>Project</th><th>Detail</th><th class="r">Amount</th><th>Status</th></tr></thead>
+            <tbody>
+              ${inv.transactions.map(t => `
+                <tr>
+                  <td class="mono tiny">${t.id}</td>
+                  <td class="tiny nowrap">${t.date}</td>
+                  <td><span class="badge ${t.type === 'PAYOUT' ? 'badge-ok' : t.type === 'FEE' ? 'badge-warn' : 'badge-info'}">${t.type}</span></td>
+                  <td class="mono tiny">${t.project}</td>
+                  <td class="tiny muted">${t.method}</td>
+                  <td class="r ${t.amount >= 0 ? 'pos' : ''}">${t.amount >= 0 ? '+' : ''}${money(t.amount)}</td>
+                  <td><span class="badge ${t.status === 'SETTLED' ? 'badge-ok' : 'badge-warn'}">${t.status}</span></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-ft tiny muted">
+          Every financial transaction carries a unique reference. Records are append-only — a correction
+          appears as a new reversal or adjustment entry, never as a silent edit of the original.
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================== SIDEBAR -->
+    <aside class="stack">
+      <div class="card">
+        <div class="card-hd"><h3>Needs your attention</h3></div>
+        <div class="card-bd stack">
+          <div class="alert alert-warn">
+            <strong>Exit vote closes in 7 days.</strong><br>
+            <span class="tiny">Spațiu comercial — Centru · your 4 units carry 0.95% of the vote.</span>
+            <div style="margin-top:8px"><a class="btn btn-accent btn-sm" href="voting.html">Cast my vote</a></div>
+          </div>
+          <div class="alert alert-ok">
+            <strong>Payout in progress — ${money(inv.realisedProfit)}</strong><br>
+            <span class="tiny">PR-00012 sold on 6 Aug 2026. Distribution to 312 investors is being processed; expect 3–5 business days.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h3>Balance</h3></div>
+        <div class="card-bd">
+          <div class="stat-v">${money(inv.availableBalance)}</div>
+          <p class="tiny muted">Available for investment or withdrawal.</p>
+          <div class="row"><button class="btn btn-ghost btn-sm btn-block" data-noop>Withdraw</button><button class="btn btn-ghost btn-sm btn-block" data-noop>Top up</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h3>Recent notifications</h3><span class="note-fr">FR-22</span></div>
+        <div class="card-bd">
+          <ul class="doclist">
+            ${DEMO.notifications.map(n => `
+              <li>
+                <span class="ico" style="background:${n.kind === 'ok' ? 'var(--accent-100)' : 'var(--info-100)'};color:${n.kind === 'ok' ? 'var(--accent-700)' : 'var(--info-600)'}">${n.kind === 'ok' ? '✓' : 'i'}</span>
+                <span class="meta"><b style="font-size:13.5px">${n.t}</b><span class="tiny muted">${n.when} · ${n.ch}</span></span>
+              </li>`).join('')}
+          </ul>
+        </div>
+        <div class="card-ft"><button class="btn btn-ghost btn-sm btn-block" data-noop>Notification preferences</button></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h3>My documents</h3><span class="note-fr">FR-23</span></div>
+        <div class="card-bd">
+          <ul class="doclist">
+            <li><span class="ico">PDF</span><span class="meta"><b style="font-size:13.5px">Investment agreement PR-00031</b><span class="tiny muted">v1 · 11 Aug 2026</span></span></li>
+            <li><span class="ico">PDF</span><span class="meta"><b style="font-size:13.5px">Distribution statement PR-00012</b><span class="tiny muted">v1 · 13 Aug 2026</span></span></li>
+            <li><span class="ico">PDF</span><span class="meta"><b style="font-size:13.5px">Tax summary 2025</b><span class="tiny muted">v1 · 31 Jan 2026</span></span></li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>`;
+
+  document.querySelectorAll('[data-noop]').forEach(el =>
+    el.addEventListener('click', e => { e.preventDefault(); alert('Mockup only — not wired to a backend.'); }));
+});
+</script>
+</body>
+</html>

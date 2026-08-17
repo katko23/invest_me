@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment flow — ImobilParte</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="chrome"></div>
+
+<main class="wrap section" style="max-width:940px">
+  <ol class="steps" id="steps">
+    <li data-state="active"><span class="n">1</span> Amount</li>
+    <li><span class="n">2</span> Terms &amp; fees</li>
+    <li><span class="n">3</span> Risks</li>
+    <li><span class="n">4</span> Agreement</li>
+    <li><span class="n">5</span> Payment</li>
+    <li><span class="n">6</span> Done</li>
+  </ol>
+
+  <div id="stage"></div>
+</main>
+
+<div id="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const id = new URLSearchParams(location.search).get('id') || 'PR-00031';
+  const p = projectById(id) || DEMO.projects[0];
+
+  // Order state, in integer minor units throughout.
+  const S = { units: 10, step: 1, reservationId: 'RSV-7731-' + p.id.slice(-5), ttl: 14 * 60 + 52 };
+
+  const calc = () => {
+    const capital = S.units * p.unitPrice;
+    const fee = applyBps(capital, p.fundingFeeBps);
+    return { capital, fee, total: capital + fee };
+  };
+
+  function setSteps() {
+    [...document.querySelectorAll('#steps li')].forEach((li, i) => {
+      const n = i + 1;
+      li.dataset.state = n < S.step ? 'done' : n === S.step ? 'active' : '';
+    });
+  }
+
+  function summaryCard() {
+    const c = calc();
+    return `
+    <aside class="card">
+      <div class="card-hd"><h3>Order summary</h3><span class="badge badge-warn" id="ttl">holds ${Math.floor(S.ttl / 60)}:${String(S.ttl % 60).padStart(2, '0')}</span></div>
+      <div class="card-bd">
+        <div style="font-weight:620;margin-bottom:2px">${p.name}</div>
+        <div class="tiny muted" style="margin-bottom:14px">${p.city} · ${p.district} · <span class="mono">${p.id}</span></div>
+        <dl class="kv">
+          <dt>Units</dt><dd>${S.units}</dd>
+          <dt>Unit price</dt><dd>${money(p.unitPrice)}</dd>
+          <dt>Economic interest</dt><dd>${interestPct(S.units, p.unitsTotal)}</dd>
+          <dt>Capital invested</dt><dd>${money(c.capital)}</dd>
+          <dt>Funding fee ${(p.fundingFeeBps / 100).toFixed(1)}%</dt><dd>${money(c.fee)}</dd>
+          <div class="kv-total" style="display:contents"><dt>Total to pay</dt><dd>${money(c.total)}</dd></div>
+        </dl>
+      </div>
+      <div class="card-ft tiny muted">
+        Reservation <span class="mono">${S.reservationId}</span> — these units are held for you for 15 minutes
+        so two people cannot buy the same last unit. If payment is not completed, they return to the pool.
+      </div>
+    </aside>`;
+  }
+
+  const stage = document.getElementById('stage');
+
+  function render() {
+    setSteps();
+    const c = calc();
+    const remaining = p.unitsTotal - p.unitsSold;
+
+    if (S.step === 1) {
+      stage.innerHTML = `
+      <div class="split">
+        <div class="card">
+          <div class="card-hd"><h2>How much would you like to invest?</h2><span class="note-fr">FR-09</span></div>
+          <div class="card-bd">
+            <label class="field">
+              <span class="lbl">Amount</span>
+              <div class="inp-money"><span>€</span><input id="amt" type="number" value="${c.capital / 100}" min="${p.minInvestment / 100}" step="${p.unitPrice / 100}"></div>
+              <div class="hint">Minimum ${money(p.minInvestment)} · ${remaining} of ${p.unitsTotal} units remain</div>
+            </label>
+            <div class="row" data-chipgroup="single" id="quick" style="flex-wrap:wrap;margin-bottom:16px">
+              ${[10, 25, 50, 100].map(u => `<button type="button" class="chip" data-u="${u}"${u === S.units ? ' aria-pressed="true"' : ''}>${money(u * p.unitPrice, 'EUR', { noCents: true })} · ${u} units</button>`).join('')}
+            </div>
+            <div class="alert alert-info">
+              You are buying <strong>${S.units} whole units</strong>. Units cannot be split — an amount that does
+              not divide by ${money(p.unitPrice)} is rounded down, and only the rounded amount is charged.
+            </div>
+          </div>
+          <div class="card-ft row-between">
+            <a class="btn-quiet" href="property.html?id=${p.id}">← Back to project</a>
+            <button class="btn btn-accent" id="next">Continue</button>
+          </div>
+        </div>
+        ${summaryCard()}
+      </div>`;
+
+      const amt = document.getElementById('amt');
+      amt.addEventListener('input', () => {
+        S.units = Math.max(0, Math.min(remaining, Math.floor(Math.round(amt.value * 100) / p.unitPrice)));
+        render();
+        document.getElementById('amt').focus();
+      });
+      document.querySelectorAll('#quick .chip').forEach(ch =>
+        ch.addEventListener('click', () => { S.units = +ch.dataset.u; render(); }));
+    }
+
+    if (S.step === 2) {
+      stage.innerHTML = `
+      <div class="split">
+        <div class="card">
+          <div class="card-hd"><h2>Terms and fees</h2><span class="note-fr">FR-09 · FR-21 · NFR-35</span></div>
+          <div class="card-bd">
+            <h3>What you pay today</h3>
+            <dl class="kv" style="max-width:560px">
+              <dt>Capital invested into the project</dt><dd>${money(c.capital)}</dd>
+              <dt>Funding fee (${(p.fundingFeeBps / 100).toFixed(1)}%, non-refundable)</dt><dd>${money(c.fee)}</dd>
+              <div class="kv-total" style="display:contents"><dt>Total charged</dt><dd>${money(c.total)}</dd></div>
+            </dl>
+            <hr class="hr">
+            <h3>What you pay later</h3>
+            <dl class="kv" style="max-width:560px">
+              <dt>Management fee</dt><dd>0.5% / year of valuation, deducted at exit</dd>
+              <dt>Performance fee</dt><dd>${(p.performanceFeeBps / 100).toFixed(0)}% of gross profit, only if the sale is profitable</dd>
+              <dt>Exit / withdrawal fee</dt><dd>None</dd>
+            </dl>
+            <hr class="hr">
+            <h3>Key terms</h3>
+            <dl class="kv" style="max-width:560px">
+              <dt>Expected holding period</dt><dd>${p.holdingMonths[0]}–${p.holdingMonths[1]} months</dd>
+              <dt>Early withdrawal</dt><dd>Not available in Phase 1</dd>
+              <dt>Exit decision</dt><dd>Investor vote, 70% of units, 50% quorum</dd>
+              <dt>Your voting power</dt><dd>${S.units} of ${p.unitsTotal} units (${interestPct(S.units, p.unitsTotal)})</dd>
+              <dt>Legal owner of the property</dt><dd>Property SPV #${p.id.slice(-3)}</dd>
+              <dt>If funding does not complete</dt><dd>Full refund including the funding fee</dd>
+            </dl>
+          </div>
+          <div class="card-ft row-between">
+            <button class="btn btn-ghost" data-back>← Back</button>
+            <button class="btn btn-accent" id="next">I understand the fees</button>
+          </div>
+        </div>
+        ${summaryCard()}
+      </div>`;
+    }
+
+    if (S.step === 3) {
+      stage.innerHTML = `
+      <div class="split">
+        <div class="card">
+          <div class="card-hd"><h2>Risks you are accepting</h2><span class="note-fr">FR-24</span></div>
+          <div class="card-bd">
+            <div class="alert alert-warn">
+              <strong>You can lose some or all of ${money(c.capital)}.</strong>
+              This is not a deposit, it is not covered by any guarantee scheme, and no return is promised
+              by the platform, the SPV, the seller or anyone else.
+            </div>
+            <div style="margin:18px 0">
+              ${p.risks.map(r => `
+                <div class="riskrow">
+                  <div>${r.k}</div>
+                  <div class="riskmeter" data-level="${r.level}"><i></i><i></i><i></i></div>
+                  <div class="tiny" style="width:64px;text-align:right"><strong>${r.label}</strong></div>
+                </div>
+                <div class="tiny muted" style="margin:-2px 0 8px">${r.note}</div>`).join('')}
+            </div>
+            <h3>Acknowledge each risk</h3>
+            <label class="check"><input type="checkbox" class="ack"><span>I understand my capital is <strong>locked for ${p.holdingMonths[0]}–${p.holdingMonths[1]} months</strong> and there is no early withdrawal.</span></label>
+            <label class="check"><input type="checkbox" class="ack"><span>I understand the property <strong>may sell for less than its purchase price</strong>, and that I would then receive back less than I invested.</span></label>
+            <label class="check"><input type="checkbox" class="ack"><span>I understand estimated values are <strong>opinions, not offers</strong>, and that only a completed sale produces money.</span></label>
+            <label class="check"><input type="checkbox" class="ack"><span>I understand the property <strong>may not sell at all</strong> within the expected period, extending the holding period.</span></label>
+            <label class="check"><input type="checkbox" class="ack"><span>I understand I am investing an amount I <strong>can afford to lose</strong>.</span></label>
+          </div>
+          <div class="card-ft row-between">
+            <button class="btn btn-ghost" data-back>← Back</button>
+            <button class="btn btn-accent" id="next" disabled>Continue</button>
+          </div>
+        </div>
+        ${summaryCard()}
+      </div>`;
+
+      const acks = [...document.querySelectorAll('.ack')];
+      const nx = document.getElementById('next');
+      acks.forEach(a => a.addEventListener('change', () => { nx.disabled = !acks.every(x => x.checked); }));
+    }
+
+    if (S.step === 4) {
+      stage.innerHTML = `
+      <div class="split">
+        <div class="card">
+          <div class="card-hd"><h2>Investment agreement</h2><span class="note-fr">FR-09 · FR-23</span></div>
+          <div class="card-bd">
+            <div style="border:1px solid var(--line);border-radius:var(--r-md);padding:16px;max-height:280px;overflow:auto;background:var(--surface-2);font-size:13.5px">
+              <p><strong>CONTRACT DE INVESTIȚIE — ${p.id} / ${S.reservationId}</strong></p>
+              <p><strong>1. Object.</strong> The Investor subscribes for ${S.units} investment units in Project ${p.id},
+              representing an economic interest of ${interestPct(S.units, p.unitsTotal)} in Property SPV #${p.id.slice(-3)},
+              which is the registered owner of the property described in Annex 1.</p>
+              <p><strong>2. Consideration.</strong> The Investor pays ${money(c.capital)} as capital and ${money(c.fee)} as a
+              non-refundable funding fee, totalling ${money(c.total)}.</p>
+              <p><strong>3. Term.</strong> The expected holding period is ${p.holdingMonths[0]}–${p.holdingMonths[1]} months from acquisition.
+              The Investor has no right of early redemption.</p>
+              <p><strong>4. Exit.</strong> Disposal of the property requires approval by holders of at least 70% of units
+              voting, with a quorum of 50%. Voting power is proportional to units held.</p>
+              <p><strong>5. Distribution.</strong> On completion of a sale, net proceeds after costs, management fee and a
+              performance fee of ${(p.performanceFeeBps / 100).toFixed(0)}% of gross profit are distributed pro rata to units held.</p>
+              <p><strong>6. Risk.</strong> The Investor acknowledges the risk disclosures in Annex 2 and that the capital is at risk.</p>
+              <p><strong>7. Records.</strong> The unit register maintained by the SPV is the authoritative record of ownership
+              and is independent of the continued operation of the platform.</p>
+              <p class="muted">…Annexes 1–4 attached. This is placeholder text for the mockup, not a legal document.</p>
+            </div>
+            <label class="check" style="margin-top:14px"><input type="checkbox" id="ag1"><span>I have read and accept the investment agreement and its annexes.</span></label>
+            <label class="check"><input type="checkbox" id="ag2"><span>I confirm the funds are my own and are not derived from criminal activity.</span></label>
+            <div class="alert" style="margin-top:12px">
+              A signed PDF copy will be filed in your document centre and remains available for the statutory
+              retention period, whether or not you remain a user.
+            </div>
+          </div>
+          <div class="card-ft row-between">
+            <button class="btn btn-ghost" data-back>← Back</button>
+            <button class="btn btn-accent" id="next" disabled>Accept and continue to payment</button>
+          </div>
+        </div>
+        ${summaryCard()}
+      </div>`;
+      const a1 = document.getElementById('ag1'), a2 = document.getElementById('ag2'), nx = document.getElementById('next');
+      const upd = () => nx.disabled = !(a1.checked && a2.checked);
+      a1.addEventListener('change', upd); a2.addEventListener('change', upd);
+    }
+
+    if (S.step === 5) {
+      stage.innerHTML = `
+      <div class="split">
+        <div class="card">
+          <div class="card-hd"><h2>Payment</h2><span class="note-fr">FR-10 · NFR-17</span></div>
+          <div class="card-bd">
+            <div class="alert alert-info" style="margin-bottom:16px">
+              Payment is processed by a <strong>regulated payment provider</strong>. The platform never holds
+              your money and never stores your card details.
+            </div>
+            <span class="lbl">Payment method</span>
+            <div class="stack" style="margin-bottom:16px">
+              <label class="card card-pad row" style="cursor:pointer;gap:12px">
+                <input type="radio" name="pm" checked style="accent-color:var(--brand-700)">
+                <span style="flex:1"><strong>Card</strong><br><span class="tiny muted">Visa / Mastercard · instant confirmation</span></span>
+                <span class="badge">••4417</span>
+              </label>
+              <label class="card card-pad row" style="cursor:pointer;gap:12px">
+                <input type="radio" name="pm" style="accent-color:var(--brand-700)">
+                <span style="flex:1"><strong>Bank transfer</strong><br><span class="tiny muted">SEPA / local transfer · 1–2 business days, units stay reserved</span></span>
+              </label>
+              <label class="card card-pad row" style="cursor:pointer;gap:12px;opacity:.55">
+                <input type="radio" name="pm" disabled>
+                <span style="flex:1"><strong>Platform balance</strong><br><span class="tiny muted">${money(DEMO.investor.availableBalance)} available — insufficient for this order</span></span>
+              </label>
+            </div>
+            <dl class="kv" style="max-width:560px">
+              <dt>Capital</dt><dd>${money(c.capital)}</dd>
+              <dt>Funding fee</dt><dd>${money(c.fee)}</dd>
+              <div class="kv-total" style="display:contents"><dt>Total charged now</dt><dd>${money(c.total)}</dd></div>
+            </dl>
+            <p class="tiny muted" style="margin-top:12px">
+              Idempotency key <span class="mono">${S.reservationId}</span> — if this request is retried, whether by
+              you or by the network, it will not create a second investment or a second charge.
+            </p>
+          </div>
+          <div class="card-ft row-between">
+            <button class="btn btn-ghost" data-back>← Back</button>
+            <button class="btn btn-accent btn-lg" id="next">Pay ${money(c.total)} (simulated)</button>
+          </div>
+        </div>
+        ${summaryCard()}
+      </div>`;
+    }
+
+    if (S.step === 6) {
+      stage.innerHTML = `
+      <div class="card" style="max-width:640px;margin:0 auto">
+        <div class="card-bd center" style="padding:34px">
+          <div style="width:56px;height:56px;border-radius:50%;background:var(--accent-100);color:var(--accent-700);display:grid;place-items:center;font-size:26px;margin:0 auto 14px">✓</div>
+          <h2>Simulated investment confirmed</h2>
+          <p class="muted">${S.units} units in ${p.name}</p>
+          <dl class="kv" style="text-align:left;max-width:400px;margin:22px auto">
+            <dt>Transaction</dt><dd class="mono">TX-928381</dd>
+            <dt>Investment</dt><dd class="mono">INV-44120</dd>
+            <dt>Units</dt><dd>${S.units}</dd>
+            <dt>Economic interest</dt><dd>${interestPct(S.units, p.unitsTotal)}</dd>
+            <dt>Capital</dt><dd>${money(c.capital)}</dd>
+            <dt>Funding fee</dt><dd>${money(c.fee)}</dd>
+            <div class="kv-total" style="display:contents"><dt>Total paid</dt><dd>${money(c.total)}</dd></div>
+          </dl>
+          <div class="alert alert-ok" style="text-align:left">
+            Your position is recorded, the agreement PDF is in your document centre, and a confirmation has
+            been sent by email and SMS. Position changes are append-only — this record cannot be silently edited.
+          </div>
+          <div class="row" style="justify-content:center;margin-top:20px">
+            <a class="btn btn-accent" href="portfolio.html">View my portfolio</a>
+            <a class="btn btn-ghost" href="marketplace.html">Browse more projects</a>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    const nx = document.getElementById('next');
+    if (nx) nx.addEventListener('click', () => { S.step++; render(); window.scrollTo(0, 0); });
+    document.querySelectorAll('[data-back]').forEach(b =>
+      b.addEventListener('click', () => { S.step--; render(); window.scrollTo(0, 0); }));
+    initChips();
+  }
+
+  render();
+});
+</script>
+</body>
+</html>
